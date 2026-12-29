@@ -1,39 +1,32 @@
-vkd3d-proton 3.2.0 + automatic Wave32-on-Wave64 emulation (64-bit only)  -  EXPERIMENTAL
+# Resonance: A Plague Tale Legacy on AMD Polaris (Linux / Proton)
 
-INSTALL
-  1. Copy x64/d3d12.dll and x64/d3d12core.dll next to the game's main .exe
-     (NOT into the game's D3D12 subfolder). Back up any files with those names first.
-  2. Environment variable:   WINEDLLOVERRIDES=d3d12,d3d12core=n,b
-  3. No quirks file and no VKD3D_SHADER_QUIRKS are needed any more.
+Patched **vkd3d-proton v3.1** (two DLLs) that lets *Resonance: A Plague Tale Legacy* run on AMD Polaris GPUs (RX 470/480/570/580/590) under Proton. No shader replacement, no proxy DLLs, no .ini files.
 
-RECOMMENDED FOR TESTING
-  VKD3D_DEBUG=info
-  VKD3D_LOG_FILE=<a path your launcher can see>/vkd3d.log
+## Install
+1. Download `d3d12.dll` and `d3d12core.dll` from [Releases](../../releases).
+2. Copy both next to `Resonance.exe`. Proton loads them automatically.
+3. Launch the game. The first start is slow (pipelines are compiled), later launches are faster.
 
-WHAT IT DOES
-  On GPUs whose minimum subgroup size is above 32 (AMD Polaris / Vega) every compute / mesh / task
-  shader with more than 32 threads gets Wave32 semantics emulated by dxil-spirv, and [WaveSize(32)]
-  shaders with more than 32 threads are allowed to run instead of failing pipeline creation.
-  On RDNA and newer nothing changes.
+If the patch doesn't load (no `POLARIS:` lines in the vkd3d log), set `WINEDLLOVERRIDES="d3d12,d3d12core=n,b"`.
+To uninstall, delete the two DLLs.
 
-HOW TO VERIFY IT IS ACTIVE (vkd3d.log)
-  Always, at startup:
-     "Wave32 emulation: ACTIVE for compute-like shaders with more than 32 threads (WaveLaneCountMin = 64)..."
-  Only when a [WaveSize(32)] shader with >32 threads gets compiled:
-     "Wave32 emulation: allowing [WaveSize(32)] shader <hash> (<n> threads) on wave64 hardware."
-  If the ACTIVE line is missing, these are not the DLLs being loaded.
+## Tested
+RX 580 8GB, CachyOS, Proton-CachyOS and GE-Proton11-12, Mesa 26.2.x / 26.3.1. Full playthrough, ~45 FPS.
+Other Polaris cards, distros and Proton versions are untested.
 
-SWITCH IT OFF (A/B testing)
-  VKD3D_DISABLE_WAVE32_EMULATION=1      (log then says "DISABLED")
+## Known issues
+- None
 
-IMPORTANT: SHADER CACHE
-  Shaders already in vkd3d's disk cache are NOT recompiled. Anything cached by stock vkd3d-proton
-  (or by an earlier build) keeps its old SPIR-V. For a clean test, rename
-     <prefix>/shadercache/VKD3D_shader_cache/vkd3d-proton.<game>.exe.cache
-  to *.bak. The next start recompiles everything, which is slow once.
+## Build
+```
+git clone --branch v3.1 --recurse-submodules https://github.com/HansKristian-Work/vkd3d-proton.git
+cd vkd3d-proton && git apply ../patch/RX580-resonance-v3.1.patch
+meson setup --cross-file build-win64.txt --buildtype release -Denable_tests=false -Denable_extras=false build
+ninja -C build
+```
 
-KNOWN LIMITS
-  - Never run on a real GPU by the author of the patch; tested only by the people who try it.
-  - Fragment shaders and quad operations are not touched.
-  - The half-split helper relies on the driver compiler not merging two identical branches.
-  - Needs the clustered-subgroup Vulkan feature (RADV has it).
+## Thanks
+Big thanks to [njtechyt](https://github.com/njtechyt) for the Crimson Desert Polaris fix this work is based on, and to [Vidith007](https://github.com/Vidith007) whose scheme it builds on. Thanks also to [ibr3himkhaled](https://github.com/ibr3himkhaled) for the Windows Polaris fix for this game, whose documentation helped to understand what Resonance needs on Polaris.
+
+## License
+LGPL-2.1-or-later (same as vkd3d-proton). See `NOTICE.md`. Unofficial, unaffiliated with the game's developers or publishers.
